@@ -1,0 +1,13 @@
+{
+  "reviewers": [
+    { "name": "Avery", "manager": true, "fullView": true },
+    { "name": "Blake", "manager": true },
+    { "name": "Casey", "manager": false }
+  ],
+  "employees": [
+    { "name": "Person One", "manager": "Avery" },
+    { "name": "Person Two", "manager": "Avery" },
+    { "name": "Person Three", "manager": "Blake" },
+    { "name": "Person Four", "manager": "" }
+  ]
+}

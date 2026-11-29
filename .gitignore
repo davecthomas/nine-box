@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.firebase/
+functions/lib/
+functions/node_modules/
+functions/package-lock.json
+firebase-debug.log*
+firestore-debug.log*
+.env
+.env.*
+!.env.example
+functions/.secret.local
+*.tsbuildinfo
+.DS_Store
+
+# Your data. Never commit it. Copy config/people.example.json to start.
+config/people.json
+.data/
+# Your Firebase project ID, written by `firebase use`.
+.firebaserc
+
+# Local-only builds that embed real names.
+artifact/
