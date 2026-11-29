@@ -1,6 +1,22 @@
 # Nine-Box Talent Calibration
 
+[![CI](https://github.com/davecthomas/nine-box/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/davecthomas/nine-box/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/davecthomas/nine-box)](LICENSE)
+![Node 22+](https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-Hosting%20%C2%B7%20Functions%20%C2%B7%20Firestore-ffca28?logo=firebase&logoColor=black)
+
 A web app where reviewers place each person on a nine-box grid (performance × potential) for a calibration date. Each person's dev manager makes the final call; the app marks that manager's placement in the Compare input table, and the Final call tab shows one grid with each person where their manager placed them, plus a list of people still waiting on their manager.
+
+## Features
+
+- **My grid:** each reviewer drags people onto the grid. A dot marks the exact spot, and labels move aside with a line back to their dot so names don't cover each other.
+- **Compare input:** every reviewer's placements on one grid, plus a table with 1–100 performance and potential scores, the average and the spread, sorted by score or disagreement.
+- **Final call:** each person where their manager placed them, and who is still waiting on their manager.
+- **Calibration notes:** one per person per date, saved as you type.
+- **Discussion timer:** a 2-minute timer on the Compare tab, with +1 minute.
+- **Reviewer links:** open straight into one reviewer's grid.
+- **Export:** copy or download any grid as a PNG, or download a PDF with the grid and the notes.
 
 ## Stack
 
@@ -100,7 +116,7 @@ npm test
 npm run build
 ```
 
-`npm test` runs the API tests against the in-memory store.
+`npm test` runs the API tests against the in-memory store. CI (`.github/workflows/ci.yml`) runs all three on every push to `main` and on every pull request.
 
 `npm run test:firestore` runs the same tests against real Firestore, in a separate database called `nine-box-test` that it empties before and after. It never touches the default database, which holds the real data. One-time setup:
 
@@ -178,3 +194,7 @@ After you change `config/people.json`, set the secret again and redeploy the fun
 ## Local-only files
 
 `artifact/` is gitignored, for any single-file build of the app that embeds real names. Keep it out of the repo.
+
+## License
+
+[MIT](LICENSE)
