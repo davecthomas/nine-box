@@ -26,6 +26,179 @@ A web app where reviewers place each person on a nine-box grid (performance × p
 - Database: Firestore in production; a JSON file in `.data/` locally
 - Sign-in: Firebase Authentication with Google
 
+## Architecture
+
+### System
+
+The browser app and the API are one Firebase project. Locally, the same Hono app runs under Node and keeps data in a JSON file.
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    SPA["React SPA<br/>views · TanStack Query · src/lib/api.ts"]
+  end
+
+  subgraph Google["Firebase and Google Cloud"]
+    Auth["Firebase Auth<br/>Google sign-in"]
+    Hosting["Firebase Hosting<br/>dist/"]
+    Fn["Cloud Function: api<br/>Hono app, server/app.ts"]
+    Secret[("Secret Manager<br/>NINEBOX_CONFIG")]
+    FS[("Firestore<br/>calibrations/{date}/placements<br/>calibrations/{date}/notes<br/>managers")]
+    CloudId["Cloud Identity API<br/>Google Group check"]
+  end
+
+  subgraph Local["Local: npm run dev"]
+    Vite["Vite :5173<br/>proxies /api"]
+    Node["Node :8787<br/>server/dev.ts, same Hono app"]
+    People["config/people.json"]
+    Json[("MemoryStore<br/>.data/store.json")]
+  end
+
+  SPA -->|Google popup| Auth
+  SPA -->|"page, assets, /api/** with __session"| Hosting
+  Hosting -->|"rewrite /api/**"| Fn
+  Fn -->|"verify ID token, issue and check session cookie"| Auth
+  Fn -->|"group membership, at sign-in only"| CloudId
+  Fn -->|people config| Secret
+  Fn -->|FirestoreStore| FS
+
+  SPA -.->|dev| Vite
+  Vite -.-> Node
+  Node -.->|people config| People
+  Node -.-> Json
+```
+
+### Data model
+
+People come from the config. Placements, notes and manager changes go through the `Store` interface (`server/store.ts`), which has one implementation for Firestore and one for local JSON and tests.
+
+```mermaid
+classDiagram
+  direction LR
+
+  class AppConfig {
+    reviewers: Reviewer[]
+    employees: Employee[]
+  }
+  class Reviewer {
+    name: string
+    manager: boolean
+    fullView: boolean
+  }
+  class Employee {
+    name: string
+    manager: string
+  }
+  class Calibration {
+    id: string
+    updatedAt: string
+    placements: number
+  }
+  class Placement {
+    reviewer: string
+    employee: string
+    box: BoxId
+    x: number
+    y: number
+    also: BoxId[]
+    updatedAt: string
+  }
+  class Note {
+    employee: string
+    text: string
+    updatedAt: string
+  }
+  class BoxId {
+    <<enumeration>>
+    potential-gem
+    high-potential
+    star
+    inconsistent
+    core-player
+    high-performer
+    risk
+    average-performer
+    solid-performer
+  }
+
+  class Store {
+    <<interface>>
+    managerOverrides()
+    setManager(employee, manager)
+    calibrations()
+    deleteCalibration(id)
+    placements(cal)
+    place(cal, placement) updatedAt
+    unplace(cal, reviewer, employee)
+    clearReviewer(cal, reviewer)
+    notes(cal)
+    setNote(cal, employee, text) updatedAt
+  }
+  class FirestoreStore {
+    -db: Firestore
+    +create(databaseId)$ FirestoreStore
+  }
+  class MemoryStore {
+    -file: string
+  }
+
+  AppConfig "1" *-- "1..8" Reviewer
+  AppConfig "1" *-- "1..*" Employee
+  Employee "*" --> "0..1" Reviewer : manager
+  Calibration "1" o-- "*" Placement
+  Calibration "1" o-- "*" Note
+  Placement "*" --> "1" Reviewer : reviewer
+  Placement "*" --> "1" Employee : employee
+  Placement --> BoxId : box, also
+  Note "*" --> "1" Employee : employee
+  Store <|.. FirestoreStore
+  Store <|.. MemoryStore
+  Store ..> Calibration
+  Store ..> Placement
+  Store ..> Note
+```
+
+A placement is keyed by date, reviewer and person, so each reviewer has at most one spot for each person on each date. A note is keyed by date and person.
+
+### Saving a placement
+
+What happens when a reviewer drops a name on their grid, deployed:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor R as Reviewer
+  participant G as GridView
+  participant Q as usePlacements<br/>(src/lib/store.ts)
+  participant H as Firebase Hosting
+  participant A as Hono app<br/>(Cloud Function api)
+  participant S as FirestoreStore
+  participant F as Firestore
+
+  R->>G: drop a name on the grid
+  G->>G: spotAt(x, y) gives box, x, y, also
+  G->>Q: place(reviewer, employee, spot)
+  Q->>Q: show the new spot right away
+  Q->>H: PUT /api/calibrations/{date}/placements/{reviewer}/{employee}
+  H->>A: rewrite /api/** to the api function
+  A->>A: requireUser checks the __session cookie
+  A->>A: check date, reviewer and person against the people config
+  A->>A: validate body: box, x and y in -0.5..1.5, also
+  A->>S: place(date, placement)
+  S->>F: batch: touch calibrations/{date}, set placements/{reviewer, employee}
+  F-->>S: write time
+  S-->>A: updatedAt
+  A-->>Q: 200 Placement
+  Q->>H: GET /api/calibrations/{date}/placements
+  H-->>Q: every reviewer's placements
+  Q->>Q: drop the local copy, show "Saved"
+  Note over Q,H: Open tabs poll this GET every 4 s
+  alt the save fails
+    A-->>Q: 400, 401 or 500
+    Q->>G: undo the move, show "Couldn't save that move. Try again."
+  end
+```
+
 ## Your data
 
 The repo holds no data. Everything about your people stays on your machine or in your own Firebase project, and git ignores all of it:
