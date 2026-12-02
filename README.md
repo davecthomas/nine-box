@@ -16,6 +16,7 @@ A web app where reviewers place each person on a nine-box grid (performance × p
 - **Calibration notes:** one per person per date, saved as you type.
 - **Discussion timer:** a 2-minute timer on the Compare tab, with +1 minute.
 - **Reviewer links:** open straight into one reviewer's grid.
+- **Calibration links:** open a saved date straight on its Compare input or Final call tab (`?date=2026-11-17&tab=final`).
 - **Export:** copy or download any grid as a PNG, or download a PDF with the grid and the notes.
 
 ## Stack

@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { idLabel } from "../../shared/dates";
+import { calibrationLinkUrl, type LinkTab } from "../../shared/links";
 import type { Calibration } from "../../shared/types";
+import type { SetStatus } from "../lib/store";
+
+const LINKS: [LinkTab, string][] = [
+  ["compare", "Compare input"],
+  ["final", "Final call"],
+];
 
 type Props = {
   calibrations: Calibration[] | undefined;
@@ -8,10 +15,23 @@ type Props = {
   current: string;
   onOpen: (id: string) => void;
   onDelete: (id: string) => void;
+  setStatus: SetStatus;
 };
 
-export function SavedView({ calibrations, loading, current, onOpen, onDelete }: Props) {
+export function SavedView({ calibrations, loading, current, onOpen, onDelete, setStatus }: Props) {
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  // Copies a link; where the browser blocks the clipboard, shows it in the status line instead.
+  const copy = async (key: string, url: string, what: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(key);
+      setTimeout(() => setCopied((c) => (c === key ? null : c)), 1600);
+      setStatus(`Copied ${what}`);
+    } catch {
+      setStatus(`This browser blocked copying. ${what}: ${url}`, true);
+    }
+  };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setConfirming(null);
     window.addEventListener("keydown", onKey);
@@ -25,7 +45,10 @@ export function SavedView({ calibrations, loading, current, onOpen, onDelete }: 
         Saved calibrations
         <span className="font-sans text-xs font-medium text-muted tabular-nums">{list.length}</span>
       </h2>
-      <p className="hint">Each calibration date keeps its own input. Open one to view its combined grid and input.</p>
+      <p className="hint">
+        Each calibration date keeps its own input. Open one to view its combined grid and input. Copy a link to send someone straight to a date's Compare input or
+        Final call.
+      </p>
       {loading && !calibrations ? (
         <p className="text-[13px] text-muted">Loading…</p>
       ) : !list.length ? (
@@ -38,6 +61,7 @@ export function SavedView({ calibrations, loading, current, onOpen, onDelete }: 
                 <th>Calibration date</th>
                 <th>Placements</th>
                 <th>View</th>
+                <th>Copy link</th>
                 <th>Delete</th>
               </tr>
             </thead>
@@ -56,6 +80,20 @@ export function SavedView({ calibrations, loading, current, onOpen, onDelete }: 
                           Open
                         </button>
                       )}
+                    </td>
+                    <td>
+                      <span className="inline-flex gap-1.5">
+                        {LINKS.map(([tab, name]) => {
+                          const key = `${c.id}-${tab}`;
+                          const url = calibrationLinkUrl(location.origin, c.id, tab);
+                          const what = `the ${name} link for ${label}`;
+                          return (
+                            <button key={tab} type="button" className="btn btn-sm" title={url} aria-label={`Copy ${what}`} onClick={() => copy(key, url, what)}>
+                              {copied === key ? "Copied" : name}
+                            </button>
+                          );
+                        })}
+                      </span>
                     </td>
                     <td>
                       {confirming === c.id ? (

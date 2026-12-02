@@ -40,9 +40,10 @@ export default function App() {
   const cfgQ = useConfig(signedIn);
   const cfg = cfgQ.data;
   // A reviewer link (?reviewer=Avery, optionally &date=...) locks the page to that reviewer's grid.
+  // A calibration link (?date=..., optionally &tab=final) opens that date; a bare date opens Compare input.
   const link = useMemo(() => parseReviewerLink(location.search, location.hash), []);
   const [cal, setCal] = useState(link.date ?? todayId());
-  const [tabState, setTab] = useState<Tab>("grid");
+  const [tabState, setTab] = useState<Tab>(link.tab ?? (link.date && !link.reviewer ? "compare" : "grid"));
   const [storedReviewer, setStoredReviewer] = useState<string | null>(() => {
     try {
       return localStorage.getItem(REVIEWER_KEY);
@@ -218,6 +219,7 @@ export default function App() {
               setTab("compare");
             }}
             onDelete={(id) => deleteCalibration(id, idLabel(id))}
+            setStatus={setStatus}
           />
           <ReviewerLinks reviewers={cfg.reviewers} cal={cal} setStatus={setStatus} />
         </>
