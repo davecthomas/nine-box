@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { calibrationId, idLabel, isCalibrationId } from "../shared/dates.js";
 import { BOX_MID, boxLeft, boxTop, centerInStage, coveredBy, DOT_R, fieldLeft, fieldTop, GRID_H, L, type Rect, STAGE_W, spotAt } from "../shared/geometry.js";
 import { layoutLabels, needsLeader } from "../shared/labels.js";
-import { parseReviewerLink, reviewerLinkUrl } from "../shared/links.js";
+import { calibrationLinkUrl, parseReviewerLink, reviewerLinkUrl } from "../shared/links.js";
 import { boxesOf, placeKey, scoresOf } from "../shared/scores.js";
 
 describe("dates", () => {
@@ -111,18 +111,35 @@ describe("layoutLabels", () => {
 
 describe("reviewer links", () => {
   it("reads the web app's query form", () => {
-    expect(parseReviewerLink("?reviewer=Avery&date=2026-11-20", "")).toEqual({ reviewer: "Avery", date: "2026-11-20" });
+    expect(parseReviewerLink("?reviewer=Avery&date=2026-11-20", "")).toEqual({ reviewer: "Avery", date: "2026-11-20", tab: null });
   });
   it("reads the artifact's fragment form", () => {
-    expect(parseReviewerLink("", "#Avery")).toEqual({ reviewer: "Avery", date: null });
-    expect(parseReviewerLink("", "#Avery-2026-11-20")).toEqual({ reviewer: "Avery", date: "2026-11-20" });
+    expect(parseReviewerLink("", "#Avery")).toEqual({ reviewer: "Avery", date: null, tab: null });
+    expect(parseReviewerLink("", "#Avery-2026-11-20")).toEqual({ reviewer: "Avery", date: "2026-11-20", tab: null });
+    expect(parseReviewerLink("", "#Avery-2026-11-20-final")).toEqual({ reviewer: "Avery", date: "2026-11-20", tab: "final" });
   });
   it("drops an invalid date and reads nothing from an empty link", () => {
-    expect(parseReviewerLink("?reviewer=Avery&date=2026-02-30", "")).toEqual({ reviewer: "Avery", date: null });
-    expect(parseReviewerLink("", "")).toEqual({ reviewer: null, date: null });
+    expect(parseReviewerLink("?reviewer=Avery&date=2026-02-30", "")).toEqual({ reviewer: "Avery", date: null, tab: null });
+    expect(parseReviewerLink("", "")).toEqual({ reviewer: null, date: null, tab: null });
   });
   it("round-trips a link it builds", () => {
     const url = new URL(reviewerLinkUrl("https://example.test", "Avery", "2026-11-20"));
-    expect(parseReviewerLink(url.search, url.hash)).toEqual({ reviewer: "Avery", date: "2026-11-20" });
+    expect(parseReviewerLink(url.search, url.hash)).toEqual({ reviewer: "Avery", date: "2026-11-20", tab: null });
+  });
+});
+
+describe("calibration links", () => {
+  it("reads a date and tab from the query", () => {
+    expect(parseReviewerLink("?date=2026-11-17&tab=final", "")).toEqual({ reviewer: null, date: "2026-11-17", tab: "final" });
+    expect(parseReviewerLink("?date=2026-11-17&tab=saved", "")).toEqual({ reviewer: null, date: "2026-11-17", tab: null });
+  });
+  it("reads the artifact's fragment form", () => {
+    expect(parseReviewerLink("", "#2026-11-17")).toEqual({ reviewer: null, date: "2026-11-17", tab: null });
+    expect(parseReviewerLink("", "#2026-11-17-final")).toEqual({ reviewer: null, date: "2026-11-17", tab: "final" });
+    expect(parseReviewerLink("", "#2026-11-17-Compare")).toEqual({ reviewer: null, date: "2026-11-17", tab: "compare" });
+  });
+  it("round-trips a link it builds", () => {
+    const url = new URL(calibrationLinkUrl("https://example.test", "2026-11-17", "final"));
+    expect(parseReviewerLink(url.search, url.hash)).toEqual({ reviewer: null, date: "2026-11-17", tab: "final" });
   });
 });
